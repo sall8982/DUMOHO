@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>두모호 유튜브 라이브 정보 수정</title>
+  <title>두모호 유튜브 라이브방송 제목/썸네일 수정</title>
 
   <!-- ⚓ 선명한 컬러 닻(Anchor) 아이콘 설정 -->
   <link rel="apple-touch-icon" href="https://img.icons8.com/color/192/anchor.png">
@@ -19,11 +19,11 @@
     .card { background: white; padding: 20px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 100%; max-width: 480px; margin: auto; box-sizing: border-box; }
     h2 { margin-top: 0; color: #111; font-size: 20px; text-align: center; }
     label { font-weight: bold; font-size: 14px; display: block; margin-top: 14px; color: #444; }
-    input[type="text"], textarea, select { width: 100%; padding: 12px; margin-top: 6px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; background: #fff; }
+    input[type="text"], select { width: 100%; padding: 12px; margin-top: 6px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; background: #fff; }
     input[type="file"] { margin-top: 6px; font-size: 14px; }
     button { width: 100%; background: #FF0000; color: white; border: none; padding: 14px; margin-top: 20px; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; }
-    button:disabled { background: #ccc; }
-    .status-msg { margin-top: 15px; padding: 10px; border-radius: 6px; text-align: center; font-size: 14px; display: none; line-height: 1.4; }
+    button:disabled { background: #ccc; cursor: not-allowed; }
+    .status-msg { margin-top: 15px; padding: 10px; border-radius: 6px; text-align: center; font-size: 14px; display: none; line-height: 1.4; background: #f8f9fa; border: 1px solid #e9ecef; }
     .btn-group { display: flex; gap: 8px; margin-bottom: 10px; }
     .btn-group button { margin-top: 0; padding: 10px; font-size: 14px; }
   </style>
@@ -32,24 +32,23 @@
 <body>
 
 <div class="card">
-  <h2>⚓ 두모호 유튜브 라이브 정보 수정</h2>
+  <h2>⚓ 두모호 유튜브 라이브방송 제목/썸네일 수정</h2>
 
   <button id="auth-btn">구글 로그인 (유튜브 연동)</button>
 
   <div id="form-section" style="display:none;">
     <div class="btn-group">
-      <button id="load-btn" style="background:#555; flex: 2;">현재 방송 정보 불러오기</button>
+      <button id="load-btn" style="background:#555; flex: 2;">기존 방송 정보 불러오기</button>
       <button id="logout-btn" style="background:#888; flex: 1;">로그아웃</button>
     </div>
 
-    <label for="broadcast-id">방송 ID</label>
-    <input type="text" id="broadcast-id" placeholder="유튜브 방송 ID">
+    <div id="status-msg" class="status-msg"></div>
+
+    <label for="broadcast-id">방송 ID (자동 선택됨)</label>
+    <input type="text" id="broadcast-id" placeholder="대기 방송 또는 라이브 방송 ID" readonly style="background:#f1f3f5; color:#555;">
 
     <label for="title">방송 제목</label>
     <input type="text" id="title" placeholder="오늘의 낚시 제목 입력">
-
-    <label for="description">방송 설명</label>
-    <textarea id="description" rows="3" placeholder="방송 설명 입력"></textarea>
 
     <label for="privacy">공개 범위</label>
     <select id="privacy">
@@ -63,8 +62,6 @@
 
     <button id="update-btn">유튜브 스튜디오에 적용하기</button>
   </div>
-
-  <div id="status-msg" class="status-msg"></div>
 </div>
 
 <script>
@@ -76,7 +73,7 @@
 
   window.onload = function () {
     if (typeof google === 'undefined' || !google.accounts) {
-      showStatus('⚠️ 구글 로그인 스크립트 로딩 실패. 인터넷 연결을 확인해주세요.', '#d32f2f');
+      alert('⚠️ 구글 로그인 스크립트 로딩 실패. 인터넷 연결을 확인해주세요.');
       return;
     }
 
@@ -124,16 +121,17 @@
         accessToken = null;
         document.getElementById('form-section').style.display = 'none';
         document.getElementById('auth-btn').style.display = 'block';
-        showStatus('로그아웃 되었습니다. (앱 재접속 시 다시 로그인하셔야 합니다)', '#555');
+        showStatus('로그아웃 되었습니다.', '#555');
       }
     };
   };
 
   async function loadCurrentBroadcast() {
+    const updateBtn = document.getElementById('update-btn');
     showStatus('유튜브 스튜디오 방송 정보 불러오는 중...', '#333');
+    
     try {
-      // active, upcoming, ready, created 등 모든 상태의 최신 방송 10개를 한 번에 조회
-      const res = await fetch('https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status&broadcastStatus=all&maxResults=10', {
+      const res = await fetch('https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status&broadcastStatus=all&maxResults=25', {
         headers: { 'Authorization': `Bearer ${accessToken}` }
       });
 
@@ -148,34 +146,50 @@
         throw new Error(data.error.message || 'API 조회 오류');
       }
 
-      if (data.items && data.items.length > 0) {
-        // 1순위: 현재 방송 중(live)이거나 테스트 중(testing)인 방
-        // 2순위: 아직 시작 전 대기 중(ready, created)인 방
-        // 3순위: 위 항목이 하나도 없으면 가장 최근 방송(complete) 정보라도 불러와서 재사용 가능하게 세팅
-        const activeOrReady = data.items.find(item => {
-          const lifeCycle = item.status?.lifeCycleStatus;
-          return lifeCycle === 'live' || lifeCycle === 'testing' || lifeCycle === 'ready' || lifeCycle === 'created';
-        });
+      const items = data.items || [];
 
-        const targetItem = activeOrReady || data.items[0];
+      // 종료된 방송(complete, revoked)은 철저히 제외!
+      const validItems = items.filter(item => {
+        const lifeCycle = item.status?.lifeCycleStatus;
+        return lifeCycle !== 'complete' && lifeCycle !== 'revoked';
+      });
+
+      // 1순위: 방송 종료 후 스튜디오 처음 들어갔을 때 나오는 네모 박스 대기 세션 (ready, created, upcoming)
+      const standbyItem = validItems.find(item => {
+        const lifeCycle = item.status?.lifeCycleStatus;
+        return lifeCycle === 'ready' || lifeCycle === 'created' || lifeCycle === 'upcoming';
+      });
+
+      // 2순위: 현재 실시간 라이브 송출 중인 방 (live, liveStarting, testing)
+      const liveItem = validItems.find(item => {
+        const lifeCycle = item.status?.lifeCycleStatus;
+        return lifeCycle === 'live' || lifeCycle === 'liveStarting' || lifeCycle === 'testing';
+      });
+
+      const targetItem = standbyItem || liveItem;
+
+      if (targetItem) {
         const lifeCycle = targetItem.status?.lifeCycleStatus;
 
         document.getElementById('broadcast-id').value = targetItem.id;
         document.getElementById('title').value = targetItem.snippet.title || '';
-        document.getElementById('description').value = targetItem.snippet.description || '';
         document.getElementById('privacy').value = targetItem.status.privacyStatus || 'unlisted';
+        updateBtn.disabled = false;
 
-        if (lifeCycle === 'live') {
-          showStatus('🔴 현재 라이브 송출 중인 방송 정보를 불러왔습니다!', '#d32f2f');
-        } else if (activeOrReady) {
-          showStatus(`✅ 대기/예약 중인 방송 정보를 불러왔습니다! (상태: ${lifeCycle})`, '#2e7d32');
+        if (standbyItem) {
+          showStatus(`🟦 [1순위·스튜디오 대기 박스] 방송 정보를 불러왔습니다! (상태: ${lifeCycle})`, '#1565c0');
         } else {
-          showStatus('ℹ️ 대기 중인 방이 없어 가장 최근 방송 정보를 불러왔습니다. (새 방송 시작 후 다시 누르면 새 ID로 갱신됩니다)', '#1565c0');
+          showStatus(`🔴 [2순위·현재 라이브 중] 실시간 송출 중인 방송 정보를 불러왔습니다!`, '#d32f2f');
         }
       } else {
-        showStatus('⚠️ 채널에 생성된 라이브 방송 기록이 없습니다. 두모호 브랜드 계정이 맞는지 확인해 주세요.', '#d32f2f');
+        // 대기 박스도 없고 라이브 중도 없으면 어제 종료된 방송을 절대 불러오지 않고 차단!
+        document.getElementById('broadcast-id').value = '';
+        document.getElementById('title').value = '';
+        updateBtn.disabled = true;
+        showStatus('⚠️ 현재 수정할 [스튜디오 대기 박스]나 [라이브 방송]이 없습니다.\n(어제 종료된 방송 보호를 위해 수정 버튼이 잠겼습니다)', '#d32f2f');
       }
     } catch (e) {
+      updateBtn.disabled = true;
       showStatus('불러오기 실패: ' + e.message, '#d32f2f');
     }
   }
@@ -185,17 +199,16 @@
     accessToken = null;
     document.getElementById('auth-btn').style.display = 'block';
     document.getElementById('form-section').style.display = 'none';
-    showStatus('⚠️ 로그인 세션이 만료되었습니다. [구글 로그인] 버튼을 다시 눌러주세요.', '#d32f2f');
+    alert('⚠️ 로그인 세션이 만료되었습니다. [구글 로그인] 버튼을 다시 눌러주세요.');
   }
 
   async function updateLiveBroadcast() {
     const broadcastId = document.getElementById('broadcast-id').value.trim();
     const title = document.getElementById('title').value;
-    const description = document.getElementById('description').value;
     const privacy = document.getElementById('privacy').value;
     const thumbnailFile = document.getElementById('thumbnail').files[0];
 
-    if (!broadcastId) { alert('방송 ID가 없습니다!'); return; }
+    if (!broadcastId) { alert('수정 가능한 대기 방송이나 라이브 방송이 없습니다!'); return; }
     if (!title) { alert('제목을 입력해주세요!'); return; }
 
     const btn = document.getElementById('update-btn');
@@ -220,8 +233,13 @@
 
       const currentItem = getResData.items[0];
 
+      // 최종 저장 직전 한 번 더 종료된 방송인지 검증
+      if (currentItem.status?.lifeCycleStatus === 'complete' || currentItem.status?.lifeCycleStatus === 'revoked') {
+        throw new Error('이미 종료된 방송입니다! 새로고침을 눌러 현재 방송을 불러오세요.');
+      }
+
+      // 기존 방송 설명(description)은 건드리지 않고 유지
       currentItem.snippet.title = title;
-      currentItem.snippet.description = description;
       currentItem.status.privacyStatus = privacy;
 
       const updateRes = await fetch('https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status', {
