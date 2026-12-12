@@ -94,7 +94,7 @@
       ux_mode: 'popup',
       callback: (response) => {
         if (response.error) {
-          alert('로그인 실패: ' + response.error);
+          alert('로그인에 실패했습니다. 다시 시도해 주세요.');
           return;
         }
         accessToken = response.access_token;
@@ -175,24 +175,21 @@
       const data = await res.json();
 
       if (data.error) {
-        throw new Error(data.error.message || 'API 조회 오류');
+        throw new Error('API 조회 오류');
       }
 
       const items = data.items || [];
 
-      // 종료된 방송(complete, revoked)은 철저히 제외
       const validItems = items.filter(item => {
         const lifeCycle = item.status?.lifeCycleStatus;
         return lifeCycle !== 'complete' && lifeCycle !== 'revoked';
       });
 
-      // 1순위: 방송 종료 후 스튜디오 처음 들어갔을 때 나오는 네모 박스 대기 세션 (ready, created, upcoming)
       const standbyItem = validItems.find(item => {
         const lifeCycle = item.status?.lifeCycleStatus;
         return lifeCycle === 'ready' || lifeCycle === 'created' || lifeCycle === 'upcoming';
       });
 
-      // 2순위: 현재 실시간 라이브 송출 중인 방 (live, liveStarting, testing)
       const liveItem = validItems.find(item => {
         const lifeCycle = item.status?.lifeCycleStatus;
         return lifeCycle === 'live' || lifeCycle === 'liveStarting' || lifeCycle === 'testing';
@@ -226,7 +223,7 @@
       currentLifeCycle = null;
       updateBtn.disabled = true;
       syncLiveButtonState();
-      showStatus('불러오기 실패: ' + e.message, '#d32f2f');
+      showStatus('⚠️ 방송 정보를 불러오지 못했습니다. 다시 시도해 주세요.', '#d32f2f');
     }
   }
 
@@ -245,8 +242,8 @@
     const privacy = document.getElementById('privacy').value;
     const thumbnailFile = document.getElementById('thumbnail').files[0];
 
-    if (!broadcastId) { alert('수정 가능한 대기 방송이나 라이브 방송이 없습니다!'); return; }
-    if (!title) { alert('제목을 입력해주세요!'); return; }
+    if (!broadcastId) { alert('수정 가능한 대기 방송이나 라이브 방송이 없습니다.'); return; }
+    if (!title) { alert('제목을 입력해주세요.'); return; }
 
     const btn = document.getElementById('update-btn');
     btn.innerText = '저장 중...';
@@ -265,17 +262,15 @@
       const getResData = await getRes.json();
 
       if (!getResData.items || getResData.items.length === 0) {
-        throw new Error('해당 방송 ID를 찾을 수 없습니다.');
+        throw new Error('NOT_FOUND');
       }
 
       const currentItem = getResData.items[0];
 
-      // 최종 저장 직전 한 번 더 종료된 방송인지 검증
       if (currentItem.status?.lifeCycleStatus === 'complete' || currentItem.status?.lifeCycleStatus === 'revoked') {
-        throw new Error('이미 종료된 방송입니다! 새로고침을 눌러 현재 방송을 불러오세요.');
+        throw new Error('COMPLETED');
       }
 
-      // 기존 방송 설명(description)은 건드리지 않고 유지
       currentItem.snippet.title = title;
       currentItem.status.privacyStatus = privacy;
 
@@ -289,8 +284,7 @@
       });
 
       if (!updateRes.ok) {
-        const errText = await updateRes.text();
-        throw new Error('방송 정보 수정 실패: ' + errText);
+        throw new Error('UPDATE_FAILED');
       }
 
       if (thumbnailFile) {
@@ -304,15 +298,20 @@
         });
 
         if (!thumbRes.ok) {
-          const thumbErr = await thumbRes.text();
-          throw new Error('썸네일 업로드 실패: ' + thumbErr);
+          throw new Error('THUMB_FAILED');
         }
       }
 
       showStatus('🎉 유튜브 스튜디오 수정 완료! 즉시 반영되었습니다.', '#2e7d32');
     } catch (err) {
-      alert('에러 발생: ' + err.message);
-      showStatus('❌ 수정 실패: ' + err.message, '#d32f2f');
+      let msg = '⚠️ 설정 적용에 실패했습니다. 잠시 후 다시 시도해 주세요.';
+      if (err.message === 'COMPLETED') {
+        msg = '⚠️ 이미 종료된 방송입니다. 새로고침 후 다시 시도해 주세요.';
+      } else if (err.message === 'THUMB_FAILED') {
+        msg = '⚠️ 썸네일 업로드에 실패했습니다. 이미지 파일과 용량을 확인해 주세요.';
+      }
+      alert(msg);
+      showStatus(msg, '#d32f2f');
     } finally {
       btn.innerText = '1. 제목/공개범위/썸네일 적용하기';
       btn.disabled = false;
@@ -322,7 +321,7 @@
   async function transitionBroadcastToLive() {
     const broadcastId = document.getElementById('broadcast-id').value.trim();
     if (!broadcastId) {
-      alert('시작할 대기 방송 ID가 없습니다.');
+      alert('시작할 대기 방송이 없습니다.');
       return;
     }
 
@@ -347,15 +346,15 @@
       }
 
       if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(errText || 'LIVE 전환 실패');
+        throw new Error('TRANSITION_FAILED');
       }
 
       showStatus('🔴 방송 시작(LIVE 전환) 완료! 유튜브 채널에서 실시간 방송 상태를 확인하세요.', '#d32f2f');
       await loadCurrentBroadcast();
     } catch (err) {
-      alert('LIVE 전환 실패: ' + err.message + '\n\n카메라파이 라이브에서 먼저 RTMP 송출을 시작한 뒤 다시 눌러보세요.');
-      showStatus('❌ LIVE 전환 실패: ' + err.message, '#d32f2f');
+      const msg = '카메라파이 라이브에서 먼저 RTMP 송출을 시작한 뒤 다시 눌러보세요.';
+      alert(msg);
+      showStatus('❌ ' + msg, '#d32f2f');
       syncLiveButtonState();
     }
   }
