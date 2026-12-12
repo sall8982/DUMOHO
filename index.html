@@ -45,7 +45,7 @@
     <div id="status-msg" class="status-msg"></div>
 
     <label for="broadcast-id">방송 ID</label>
-    <input type="text" id="broadcast-id" readonly tabindex="-1" placeholder="대기/새 방송 ID 자동 표시">
+    <input type="text" id="broadcast-id" readonly tabindex="-1" placeholder="대기/진행/새 스트림 ID 자동 표시">
 
     <label for="title">방송 제목</label>
     <input type="text" id="title" placeholder="방송 제목 입력">
@@ -73,9 +73,22 @@
   let accessToken = null;
   let activeBroadcastId = '';
 
-  function isPendingOrLive(item) {
-    const status = item?.status?.lifeCycleStatus || '';
-    return status === 'live' || status === 'upcoming' || status === 'ready' || status === 'testing';
+  function getLifeCycleStatus(item) {
+    return item?.status?.lifeCycleStatus || '';
+  }
+
+  function isLiveStream(item) {
+    return getLifeCycleStatus(item) === 'live';
+  }
+
+  function isReadyOrLiveStream(item) {
+    const status = getLifeCycleStatus(item);
+    return status === 'live' || status === 'ready' || status === 'upcoming' || status === 'testing';
+  }
+
+  function isEndedOrRevoked(item) {
+    const status = getLifeCycleStatus(item);
+    return status === 'complete' || status === 'revoked';
   }
 
   window.onload = function () {
@@ -129,7 +142,7 @@
   };
 
   async function loadPreviousBroadcastInfo() {
-    showStatus('직전 방송 정보 불러오는 중...', '#333');
+    showStatus('방송 정보 불러오는 중...', '#333');
     try {
       const res = await fetch('https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status&broadcastStatus=all&maxResults=10', {
         headers: { 'Authorization': `Bearer ${accessToken}` }
@@ -142,21 +155,22 @@
       if (!latest) {
         activeBroadcastId = '';
         document.getElementById('broadcast-id').value = '';
-        showStatus('⚠️ 불러올 방송 정보가 없습니다. 제목 입력 후 1번을 누르면 새 방송이 생성됩니다.', '#1565c0');
+        showStatus('⚠️ 스트림이 없습니다. 제목 입력 후 1번을 누르면 새 스트림이 생성됩니다.', '#1565c0');
         return;
       }
 
       document.getElementById('title').value = latest.snippet?.title || '';
       document.getElementById('privacy').value = latest.status?.privacyStatus || 'unlisted';
 
-      if (isPendingOrLive(latest)) {
+      if (isReadyOrLiveStream(latest)) {
         activeBroadcastId = latest.id;
         document.getElementById('broadcast-id').value = latest.id;
-        showStatus(`⚓ 대기/라이브 방송(${latest.id}) 정보를 불러왔습니다.`, '#1565c0');
+        const statusLabel = isLiveStream(latest) ? '방송 중(LIVE)' : '준비/대기(READY)';
+        showStatus(`⚓ ${statusLabel} 스트림(${latest.id}) 정보를 불러왔습니다.`, '#1565c0');
       } else {
         activeBroadcastId = '';
         document.getElementById('broadcast-id').value = '';
-        showStatus(`ℹ️ 직전 방송(${latest.id}) 정보를 불러왔습니다. 1번을 누르면 새 방송이 생성됩니다.`, '#1565c0');
+        showStatus(`ℹ️ 종료된 방송(${latest.id}) 정보를 불러왔습니다. 1번을 누르면 새 스트림이 생성됩니다.`, '#1565c0');
       }
     } catch (e) {
       showStatus('⚠️ 불러오기 실패. 네트워크와 로그인 상태를 확인해 주세요.', '#d32f2f');
@@ -192,7 +206,22 @@
         if (getRes.status === 401) { handleTokenExpire(); return; }
         const getData = await getRes.json();
         const existing = getData.items && getData.items[0];
-        if (existing && isPendingOrLive(existing)) {
+
+        if (!existing || isEndedOrRevoked(existing)) {
+          activeBroadcastId = '';
+          document.getElementById('broadcast-id').value = '';
+          throw new Error('ENDED_STREAM_BLOCKED');
+        }
+
+        if (isReadyOrLiveStream(existing)) {
+          if (isLiveStream(existing)) {
+            const ok = confirm('방송중입니다. 수정하시겠습니까?');
+            if (!ok) {
+              showStatus('방송 중 수정(제목/공개범위/썸네일)을 취소했습니다.', '#555');
+              return;
+            }
+          }
+
           existing.snippet.title = title;
           existing.status.privacyStatus = privacy;
           const putRes = await fetch('https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status', {
@@ -252,11 +281,14 @@
         if (!thumbRes.ok) throw new Error('THUMB_FAILED');
       }
 
-      showStatus(`🎉 방송(${targetId}) 제목·공개범위 적용 완료!`, '#2e7d32');
+      showStatus(`🎉 스트림(${targetId}) 제목·공개범위${thumbnailFile ? '·썸네일' : ''} 적용 완료!`, '#2e7d32');
     } catch (err) {
-      const msg = err.message === 'THUMB_FAILED'
-        ? '⚠️ 방송은 반영됐지만 썸네일 업로드에 실패했습니다.'
-        : '⚠️ 적용에 실패했습니다. 로그인 계정과 유튜브 라이브 상태를 확인해 주세요.';
+      let msg = '⚠️ 적용에 실패했습니다. 로그인 계정과 유튜브 라이브 상태를 확인해 주세요.';
+      if (err.message === 'ENDED_STREAM_BLOCKED') {
+        msg = '⛔ 종료된 스트림은 수정할 수 없습니다.';
+      } else if (err.message === 'THUMB_FAILED') {
+        msg = '⚠️ 제목/공개범위는 반영됐지만 썸네일 업로드에 실패했습니다.';
+      }
       alert(msg);
       showStatus(msg, '#d32f2f');
     } finally {
@@ -274,6 +306,16 @@
     btn.innerText = 'LIVE 전환 중...';
 
     try {
+      const getRes = await fetch(`https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status&id=${encodeURIComponent(broadcastId)}`, {
+        headers: { 'Authorization': `Bearer ${accessToken}` }
+      });
+      if (getRes.status === 401) { handleTokenExpire(); return; }
+      const getData = await getRes.json();
+      const item = getData.items && getData.items[0];
+      if (!item || isEndedOrRevoked(item)) {
+        throw new Error('ENDED_STREAM_BLOCKED');
+      }
+
       const res = await fetch(
         `https://www.googleapis.com/youtube/v3/liveBroadcasts/transition?id=${encodeURIComponent(broadcastId)}&broadcastStatus=live&part=status`,
         {
@@ -285,7 +327,9 @@
       if (!res.ok) throw new Error('TRANSITION_FAILED');
       showStatus('🔴 방송 시작(LIVE 전환) 완료!', '#d32f2f');
     } catch (e) {
-      const msg = '카메라파이 라이브에서 먼저 RTMP 송출(GO)을 시작한 뒤 다시 눌러보세요.';
+      const msg = e.message === 'ENDED_STREAM_BLOCKED'
+        ? '⛔ 종료된 스트림은 라이브로 전환할 수 없습니다.'
+        : '카메라파이 라이브에서 먼저 RTMP 송출(GO)을 시작한 뒤 다시 눌러보세요.';
       alert(msg);
       showStatus('❌ ' + msg, '#d32f2f');
     } finally {
