@@ -352,7 +352,7 @@
       showStatus('🔴 방송 시작(LIVE 전환) 완료! 유튜브 채널에서 실시간 방송 상태를 확인하세요.', '#d32f2f');
       await loadCurrentBroadcast();
     } catch (err) {
-      const msg = '카메라파이 라이브에서 먼저 RTMP 송출을 시작한 뒤 다시 눌러보세요.';
+      const msg = '카메라파이 라이브에서 먼저 RTMP 송출( GO )을 시작한 뒤 다시 눌러보세요.';
       alert(msg);
       showStatus('❌ ' + msg, '#d32f2f');
       syncLiveButtonState();
