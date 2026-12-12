@@ -3,10 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>두모호 유튜브 라이브방송 제목/썸네일 수정</title>
+  <title>두모호 유튜브 라이브 관리</title>
 
+  <!-- ⚓ 선명한 컬러 닻(Anchor) 아이콘 설정 -->
   <link rel="apple-touch-icon" href="https://img.icons8.com/color/192/anchor.png">
   <link rel="icon" type="image/png" href="https://img.icons8.com/color/96/anchor.png">
+  
   <meta name="theme-color" content="#FF0000">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,39 +19,44 @@
     .card { background: white; padding: 20px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 100%; max-width: 480px; margin: auto; box-sizing: border-box; }
     h2 { margin-top: 0; color: #111; font-size: 20px; text-align: center; }
     label { font-weight: bold; font-size: 14px; display: block; margin-top: 14px; color: #444; }
-    input[type="text"], select { width: 100%; padding: 12px; margin-top: 6px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; background: #fff; }
+    input[type="text"], textarea, select { width: 100%; padding: 12px; margin-top: 6px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; background: #fff; }
     input[type="file"] { margin-top: 6px; font-size: 14px; }
-    .hint { font-size: 12px; color: #666; margin-top: 4px; }
-    button { width: 100%; background: #FF0000; color: white; border: none; padding: 14px; margin-top: 16px; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; }
-    button:disabled { background: #ccc; cursor: not-allowed; }
-    .btn-go-live { background: #d97706; margin-top: 10px; }
-    .status-msg { margin-top: 15px; padding: 10px; border-radius: 6px; text-align: center; font-size: 14px; display: none; line-height: 1.4; background: #f8f9fa; border: 1px solid #e9ecef; word-break: break-word; }
+    button { width: 100%; background: #FF0000; color: white; border: none; padding: 14px; margin-top: 14px; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; }
+    button:disabled { background: #ccc; }
+    .status-msg { margin-top: 15px; padding: 12px; border-radius: 8px; text-align: center; font-size: 14px; display: none; line-height: 1.45; background: #f8f9fa; border: 1px solid #e0e0e0; }
     .btn-group { display: flex; gap: 8px; margin-bottom: 10px; }
     .btn-group button { margin-top: 0; padding: 10px; font-size: 14px; }
+    .hint { font-size: 12px; color: #666; margin-top: 4px; }
   </style>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 
 <div class="card">
-  <h2>⚓ 두모호 유튜브 라이브방송 제목/썸네일 수정</h2>
+  <h2>⚓ 두모호 유튜브 라이브 관리</h2>
 
   <button id="auth-btn">구글 로그인 (유튜브 연동)</button>
 
   <div id="form-section" style="display:none;">
     <div class="btn-group">
-      <button id="load-prev-btn" style="background:#555; flex: 2;">직전 방송 제목/공개범위 불러오기</button>
+      <button id="load-btn" style="background:#555; flex: 2;">최근 방송 정보 불러오기</button>
       <button id="logout-btn" style="background:#888; flex: 1;">로그아웃</button>
     </div>
 
-    <div id="status-msg" class="status-msg"></div>
+    <label for="stream-select">연결할 고정 스트림 키 (자동 선택됨)</label>
+    <select id="stream-select">
+      <option value="">스트림 키 불러오는 중...</option>
+    </select>
+    <div class="hint">※ 아이패드(Accsoon SEE / 카메라파이 RTMP)에 등록된 고정 스트림 키가 자동 연결됩니다.</div>
 
-    <label for="broadcast-id">수정할 방송 ID (대기/진행 중 방)</label>
-    <input type="text" id="broadcast-id" placeholder="대기/진행 방송 ID 자동 탐색 또는 직접 입력">
-    <div class="hint">새 방송은 만들지 않습니다. 다음 날 카메라파이 GO로 송출할 대기/진행 방송 ID를 확인하세요.</div>
+    <label for="broadcast-id">현재 방송 ID (새 방송 생성 시 자동 갱신)</label>
+    <input type="text" id="broadcast-id" placeholder="유튜브 방송 ID">
 
     <label for="title">방송 제목</label>
-    <input type="text" id="title" placeholder="방송 제목 입력">
+    <input type="text" id="title" placeholder="오늘의 낚시 제목 입력">
+
+    <label for="description">방송 설명</label>
+    <textarea id="description" rows="3" placeholder="방송 설명 입력"></textarea>
 
     <label for="privacy">공개 범위</label>
     <select id="privacy">
@@ -58,79 +65,31 @@
       <option value="private">비공개 (Private)</option>
     </select>
 
-    <label for="thumbnail">썸네일 이미지 변경</label>
+    <label for="thumbnail">썸네일 이미지 변경 (선택)</label>
     <input type="file" id="thumbnail" accept="image/*">
 
-    <button id="update-btn">1. 제목/공개범위/썸네일 수정하기</button>
-    <button id="go-live-btn" class="btn-go-live">2. 방송 시작하기 (LIVE 전환)</button>
+    <!-- 핵심 버튼 1: 매일 새로운 라이브 방송 방 생성 + 스트림 키 자동 연결 -->
+    <button id="create-btn" style="background:#d32f2f; margin-top: 22px;">🆕 오늘 새 방송 방 만들기 (스트림 자동연결)</button>
+
+    <!-- 핵심 버튼 2: 이미 열린 방송 방의 제목/썸네일/공개범위만 수정 -->
+    <button id="update-btn" style="background:#1976d2;">✏️ 현재 방송 ID 내용만 수정하기</button>
   </div>
+
+  <div id="status-msg" class="status-msg"></div>
 </div>
 
 <script>
   const CLIENT_ID = '326490585931-en6aamgla1ndos7pa1jjaq8ur0udej1o.apps.googleusercontent.com';
   const SCOPES = 'https://www.googleapis.com/auth/youtube';
-  const TARGET_ID_KEY = 'dumoho_target_broadcast_id';
 
   let tokenClient;
   let accessToken = null;
 
-  function getLifeCycleStatus(item) {
-    return item?.status?.lifeCycleStatus || '';
-  }
-
-  function isLiveStream(item) {
-    return getLifeCycleStatus(item) === 'live';
-  }
-
-  function isActiveOrReady(item) {
-    const status = getLifeCycleStatus(item);
-    return status === 'live' || status === 'ready' || status === 'upcoming' || status === 'testing';
-  }
-
-  function isEndedOrRevoked(item) {
-    const status = getLifeCycleStatus(item);
-    return status === 'complete' || status === 'revoked';
-  }
-
-  async function extractApiErrorMessage(res, fallbackMsg) {
-    try {
-      const errJson = await res.json();
-      const reason = errJson?.error?.errors?.[0]?.reason || '';
-      const message = errJson?.error?.message || '';
-      if (reason || message) {
-        return `${fallbackMsg} [${reason ? reason + ': ' : ''}${message}]`;
-      }
-    } catch (_) {}
-    return `${fallbackMsg} (HTTP ${res.status})`;
-  }
-
-  function resStatusIs401(res) {
-    if (res && res.status === 401) {
-      handleTokenExpire();
-      return true;
-    }
-    return false;
-  }
-
   window.onload = function () {
     if (typeof google === 'undefined' || !google.accounts) {
-      alert('⚠️ 구글 로그인 스크립트 로딩 실패. 인터넷 연결을 확인해주세요.');
+      showStatus('⚠️ 구글 로그인 스크립트 로딩 실패. 인터넷 연결을 확인해주세요.', '#d32f2f');
       return;
     }
-
-    const savedId = localStorage.getItem(TARGET_ID_KEY);
-    if (savedId) {
-      document.getElementById('broadcast-id').value = savedId;
-    }
-
-    document.getElementById('broadcast-id').addEventListener('change', (e) => {
-      const val = e.target.value.trim();
-      if (val) {
-        localStorage.setItem(TARGET_ID_KEY, val);
-      } else {
-        localStorage.removeItem(TARGET_ID_KEY);
-      }
-    });
 
     tokenClient = google.accounts.oauth2.initTokenClient({
       client_id: CLIENT_ID,
@@ -138,14 +97,15 @@
       ux_mode: 'popup',
       callback: (response) => {
         if (response.error) {
-          alert('로그인에 실패했습니다. 다시 시도해 주세요.');
+          alert('로그인 실패: ' + response.error);
           return;
         }
         accessToken = response.access_token;
         localStorage.setItem('dumoho_yt_token', accessToken);
+        
         document.getElementById('auth-btn').style.display = 'none';
         document.getElementById('form-section').style.display = 'block';
-        loadPreviousInfoAndTarget();
+        initDashboard();
       },
     });
 
@@ -154,17 +114,22 @@
       accessToken = savedToken;
       document.getElementById('auth-btn').style.display = 'none';
       document.getElementById('form-section').style.display = 'block';
-      loadPreviousInfoAndTarget();
+      initDashboard();
     }
 
-    document.getElementById('auth-btn').onclick = () => tokenClient.requestAccessToken({ prompt: 'select_account' });
-    document.getElementById('load-prev-btn').onclick = loadPreviousInfoAndTarget;
-    document.getElementById('update-btn').onclick = updateTargetBroadcast;
-    document.getElementById('go-live-btn').onclick = transitionToLive;
+    document.getElementById('auth-btn').onclick = function() {
+      tokenClient.requestAccessToken({ prompt: 'select_account' });
+    };
 
-    document.getElementById('logout-btn').onclick = () => {
+    document.getElementById('load-btn').onclick = initDashboard;
+    document.getElementById('create-btn').onclick = createAndBindBroadcast;
+    document.getElementById('update-btn').onclick = updateLiveBroadcast;
+    
+    document.getElementById('logout-btn').onclick = function() {
       if (confirm('완전히 로그아웃 하시겠습니까?')) {
-        if (accessToken) google.accounts.oauth2.revoke(accessToken, () => {});
+        if (accessToken) {
+          google.accounts.oauth2.revoke(accessToken, () => {});
+        }
         localStorage.removeItem('dumoho_yt_token');
         accessToken = null;
         document.getElementById('form-section').style.display = 'none';
@@ -174,63 +139,265 @@
     };
   };
 
-  async function loadPreviousInfoAndTarget() {
-    showStatus('직전 방송 정보 및 대기/진행 방송 확인 중...', '#333');
+  async function initDashboard() {
+    await Promise.all([loadStreamKeys(), loadCurrentBroadcast()]);
+  }
+
+  // 채널에 등록된 고정 스트림 키(liveStreams) 목록 불러오기
+  async function loadStreamKeys() {
     try {
-      const listRes = await fetch('https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status&broadcastStatus=all&maxResults=10', {
+      const res = await fetch('https://www.googleapis.com/youtube/v3/liveStreams?part=snippet,cdn&mine=true&maxResults=10', {
         headers: { 'Authorization': `Bearer ${accessToken}` }
       });
-      if (resStatusIs401(listRes)) return;
-      if (!listRes.ok) {
-        const msg = await extractApiErrorMessage(listRes, '방송 목록 불러오기 실패');
-        showStatus('⚠️ ' + msg, '#d32f2f');
+
+      if (res.status === 401) {
+        handleTokenExpire();
         return;
       }
 
-      const data = await listRes.json();
-      const items = data.items || [];
-      if (!items.length) {
-        showStatus('⚠️ 불러올 방송 이력이 없습니다.', '#d32f2f');
-        return;
-      }
+      const data = await res.json();
+      const select = document.getElementById('stream-select');
+      select.innerHTML = '';
 
-      const latest = items[0];
-      document.getElementById('title').value = latest.snippet?.title || '';
-      document.getElementById('privacy').value = latest.status?.privacyStatus || 'unlisted';
-
-      const typedId = document.getElementById('broadcast-id').value.trim();
-      let targetItem = null;
-
-      if (typedId) {
-        const singleRes = await fetch(`https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status&id=${encodeURIComponent(typedId)}`, {
-          headers: { 'Authorization': `Bearer ${accessToken}` }
+      if (data.items && data.items.length > 0) {
+        data.items.forEach((stream) => {
+          const opt = document.createElement('option');
+          opt.value = stream.id;
+          const keyPreview = stream.cdn?.ingestionInfo?.streamName
+            ? ` (키: ${stream.cdn.ingestionInfo.streamName.slice(0, 6)}...)`
+            : '';
+          opt.textContent = `${stream.snippet.title}${keyPreview}`;
+          select.appendChild(opt);
         });
-        if (resStatusIs401(singleRes)) return;
-        if (singleRes.ok) {
-          const singleData = await singleRes.json();
-          const candidate = singleData.items && singleData.items[0];
-          if (candidate && !isEndedOrRevoked(candidate)) {
-            targetItem = candidate;
-          }
-        }
-      }
-
-      if (!targetItem) {
-        targetItem = items.find((item) => isActiveOrReady(item)) || null;
-      }
-
-      if (targetItem) {
-        document.getElementById('broadcast-id').value = targetItem.id;
-        localStorage.setItem(TARGET_ID_KEY, targetItem.id);
-        const stLabel = isLiveStream(targetItem) ? '진행 중(LIVE)' : '대기/예정(READY)';
-        showStatus(`⚓ 직전 정보 불러옴 + 수정 대상 [${targetItem.id} · ${stLabel}] 확인됨`, '#1565c0');
       } else {
-        document.getElementById('broadcast-id').value = '';
-        localStorage.removeItem(TARGET_ID_KEY);
-        showStatus('⚠️ 직전 제목/공개범위는 불러왔지만, 수정할 대기/진행 중 방송 ID가 없습니다. (종료된 방송은 수정 불가)', '#d32f2f');
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = '등록된 스트림 키 없음 (스튜디오에서 1회 생성 필요)';
+        select.appendChild(opt);
       }
     } catch (e) {
-      showStatus('⚠️ 불러오기 실패. 네트워크와 로그인 상태를 확인해 주세요.', '#d32f2f');
+      console.error('스트림 키 조회 오류:', e);
+    }
+  }
+
+  // 가장 최근 방송(진행중/대기중/완료 포함) 정보를 불러와 입력창 채우기
+  async function loadCurrentBroadcast() {
+    showStatus('유튜브 채널 방송 정보 불러오는 중...', '#333');
+    try {
+      const res = await fetch('https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status,contentDetails&broadcastStatus=all&maxResults=10', {
+        headers: { 'Authorization': `Bearer ${accessToken}` }
+      });
+
+      if (res.status === 401) {
+        handleTokenExpire();
+        return;
+      }
+
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+
+      if (data.items && data.items.length > 0) {
+        const activeOrReady = data.items.find(item => {
+          const lc = item.status?.lifeCycleStatus;
+          return lc === 'live' || lc === 'testing' || lc === 'ready' || lc === 'created';
+        });
+
+        const targetItem = activeOrReady || data.items[0];
+        const lc = targetItem.status?.lifeCycleStatus;
+
+        document.getElementById('broadcast-id').value = targetItem.id;
+        document.getElementById('title').value = targetItem.snippet.title || '';
+        document.getElementById('description').value = targetItem.snippet.description || '';
+        document.getElementById('privacy').value = targetItem.status.privacyStatus || 'unlisted';
+
+        // 기존 방송에 연결되어 있던 스트림 키가 있다면 드롭다운에서도 자동 선택
+        const boundStreamId = targetItem.contentDetails?.boundStreamId;
+        if (boundStreamId) {
+          const select = document.getElementById('stream-select');
+          if ([...select.options].some(o => o.value === boundStreamId)) {
+            select.value = boundStreamId;
+          }
+        }
+
+        if (lc === 'live') {
+          showStatus('🔴 현재 라이브 송출 중인 방송 정보를 불러왔습니다!', '#d32f2f');
+        } else if (activeOrReady) {
+          showStatus(`✅ 대기 중인 방송 방(${lc})을 불러왔습니다. 바로 송출하거나 수정하실 수 있습니다.`, '#2e7d32');
+        } else {
+          showStatus('ℹ️ 이전 방송의 제목·설명을 불러왔습니다.\n날짜/어종만 고친 뒤 빨간색 [🆕 오늘 새 방송 방 만들기] 버튼을 눌러주세요!', '#1565c0');
+        }
+      } else {
+        showStatus('⚠️ 기존 방송 기록이 없습니다. 제목을 입력하고 [🆕 오늘 새 방송 방 만들기]를 눌러주세요.', '#e65100');
+      }
+    } catch (e) {
+      showStatus('불러오기 실패: ' + e.message, '#d32f2f');
+    }
+  }
+
+  // [핵심 기능] 오늘 날짜로 새 방송 방 생성(insert) + 기존 고정 스트림 키 연결(bind) + 썸네일 업로드
+  async function createAndBindBroadcast() {
+    const title = document.getElementById('title').value.trim();
+    const description = document.getElementById('description').value;
+    const privacy = document.getElementById('privacy').value;
+    const streamId = document.getElementById('stream-select').value;
+    const thumbnailFile = document.getElementById('thumbnail').files[0];
+
+    if (!title) { alert('방송 제목을 입력해주세요!'); return; }
+    if (!streamId) { alert('연결할 고정 스트림 키가 선택되지 않았습니다!'); return; }
+
+    if (!confirm(`제목: "${title}"\n공개범위: ${privacy}\n\n이 설정으로 오늘 새로운 라이브 방송 방을 생성할까요?`)) {
+      return;
+    }
+
+    const createBtn = document.getElementById('create-btn');
+    const updateBtn = document.getElementById('update-btn');
+    createBtn.disabled = true;
+    updateBtn.disabled = true;
+    createBtn.innerText = '새 방송 방 생성 및 스트림 연결 중...';
+
+    try {
+      // 1단계: 새 라이브 방송(liveBroadcasts.insert) 생성
+      // scheduledStartTime은 현재 시각으로 설정하여 즉시 송출 가능 상태로 생성
+      const nowIso = new Date().toISOString();
+      const insertBody = {
+        snippet: {
+          title: title,
+          description: description,
+          scheduledStartTime: nowIso
+        },
+        status: {
+          privacyStatus: privacy,
+          selfDeclaredMadeForKids: false
+        },
+        contentDetails: {
+          enableAutoStart: true,
+          enableAutoStop: true
+        }
+      };
+
+      const insertRes = await fetch('https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status,contentDetails', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(insertBody)
+      });
+
+      if (insertRes.status === 401) { handleTokenExpire(); return; }
+      const newBroadcast = await insertRes.json();
+      if (!insertRes.ok) {
+        throw new Error('새 방송 생성 실패: ' + (newBroadcast.error?.message || JSON.stringify(newBroadcast)));
+      }
+
+      const newBroadcastId = newBroadcast.id;
+      document.getElementById('broadcast-id').value = newBroadcastId;
+
+      // 2단계: 새로 만든 방송 방에 기존 고정 스트림 키 자동 연결(liveBroadcasts.bind)
+      const bindRes = await fetch(`https://www.googleapis.com/youtube/v3/liveBroadcasts/bind?id=${newBroadcastId}&part=id,contentDetails&streamId=${streamId}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`
+        }
+      });
+
+      const bindData = await bindRes.json();
+      if (!bindRes.ok) {
+        throw new Error('스트림 키 연결 실패: ' + (bindData.error?.message || JSON.stringify(bindData)));
+      }
+
+      // 3단계: 썸네일 파일이 선택되어 있으면 업로드
+      if (thumbnailFile) {
+        await uploadThumbnail(newBroadcastId, thumbnailFile);
+      }
+
+      showStatus(`🎉 새 방송 방 생성 및 스트림 연결 완료!\n(새 방송 ID: ${newBroadcastId})\n\n이제 아이패드 앱에서 [방송 시작(GO)] 버튼만 누르시면 바로 송출됩니다!`, '#2e7d32');
+    } catch (err) {
+      alert('에러 발생: ' + err.message);
+      showStatus('❌ 실패: ' + err.message, '#d32f2f');
+    } finally {
+      createBtn.disabled = false;
+      updateBtn.disabled = false;
+      createBtn.innerText = '🆕 오늘 새 방송 방 만들기 (스트림 자동연결)';
+    }
+  }
+
+  // 기존 방송 ID의 제목/설명/공개범위/썸네일만 수정
+  async function updateLiveBroadcast() {
+    const broadcastId = document.getElementById('broadcast-id').value.trim();
+    const title = document.getElementById('title').value;
+    const description = document.getElementById('description').value;
+    const privacy = document.getElementById('privacy').value;
+    const thumbnailFile = document.getElementById('thumbnail').files[0];
+
+    if (!broadcastId) { alert('방송 ID가 없습니다!'); return; }
+    if (!title) { alert('제목을 입력해주세요!'); return; }
+
+    const createBtn = document.getElementById('create-btn');
+    const updateBtn = document.getElementById('update-btn');
+    createBtn.disabled = true;
+    updateBtn.disabled = true;
+    updateBtn.innerText = '수정 내용 저장 중...';
+
+    try {
+      const getRes = await fetch(`https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status&id=${broadcastId}`, {
+        headers: { 'Authorization': `Bearer ${accessToken}` }
+      });
+
+      if (getRes.status === 401) { handleTokenExpire(); return; }
+      const getResData = await getRes.json();
+
+      if (!getResData.items || getResData.items.length === 0) {
+        throw new Error('해당 방송 ID를 찾을 수 없습니다.');
+      }
+
+      const currentItem = getResData.items[0];
+      currentItem.snippet.title = title;
+      currentItem.snippet.description = description;
+      currentItem.status.privacyStatus = privacy;
+
+      const updateRes = await fetch('https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status', {
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        method: 'PUT',
+        body: JSON.stringify(currentItem)
+      });
+
+      if (!updateRes.ok) {
+        const errText = await updateRes.text();
+        throw new Error('방송 정보 수정 실패: ' + errText);
+      }
+
+      if (thumbnailFile) {
+        await uploadThumbnail(broadcastId, thumbnailFile);
+      }
+
+      showStatus('🎉 현재 방송 정보 수정 완료! 즉시 반영되었습니다.', '#2e7d32');
+    } catch (err) {
+      alert('에러 발생: ' + err.message);
+      showStatus('❌ 수정 실패: ' + err.message, '#d32f2f');
+    } finally {
+      createBtn.disabled = false;
+      updateBtn.disabled = false;
+      updateBtn.innerText = '✏️ 현재 방송 ID 내용만 수정하기';
+    }
+  }
+
+  async function uploadThumbnail(broadcastId, thumbnailFile) {
+    const thumbRes = await fetch(`https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${broadcastId}`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': thumbnailFile.type
+      },
+      body: thumbnailFile
+    });
+
+    if (!thumbRes.ok) {
+      const thumbErr = await thumbRes.text();
+      throw new Error('썸네일 업로드 실패: ' + thumbErr);
     }
   }
 
@@ -239,124 +406,7 @@
     accessToken = null;
     document.getElementById('auth-btn').style.display = 'block';
     document.getElementById('form-section').style.display = 'none';
-    alert('⚠️ 로그인 세션이 만료되었습니다. [구글 로그인] 버튼을 다시 눌러주세요.');
-  }
-
-  async function updateTargetBroadcast() {
-    const targetId = document.getElementById('broadcast-id').value.trim();
-    const title = document.getElementById('title').value.trim();
-    const privacy = document.getElementById('privacy').value;
-    const thumbnailFile = document.getElementById('thumbnail').files[0];
-
-    if (!targetId) { alert('수정할 대기/진행 방송 ID가 없습니다. 종료된 방송은 수정할 수 없습니다.'); return; }
-    if (!title) { alert('제목을 입력해주세요.'); return; }
-
-    const btn = document.getElementById('update-btn');
-    btn.innerText = '수정 중...';
-    btn.disabled = true;
-
-    try {
-      const getRes = await fetch(`https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status&id=${encodeURIComponent(targetId)}`, {
-        headers: { 'Authorization': `Bearer ${accessToken}` }
-      });
-      if (resStatusIs401(getRes)) return;
-      const getData = await getRes.json();
-      const existing = getData.items && getData.items[0];
-
-      if (!existing || isEndedOrRevoked(existing)) {
-        throw new Error('종료된 방송은 수정할 수 없습니다. 대기/진행 중인 방송 ID를 사용해 주세요.');
-      }
-
-      if (isLiveStream(existing)) {
-        const ok = confirm('방송중입니다. 수정하시겠습니까?');
-        if (!ok) {
-          showStatus('방송 중 수정(제목/공개범위/썸네일)을 취소했습니다.', '#555');
-          return;
-        }
-      }
-
-      existing.snippet.title = title;
-      existing.status.privacyStatus = privacy;
-
-      const putRes = await fetch('https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status', {
-        method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${accessToken}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(existing)
-      });
-      if (resStatusIs401(putRes)) return;
-      if (!putRes.ok) {
-        throw new Error(await extractApiErrorMessage(putRes, '방송 정보 수정 실패'));
-      }
-
-      if (thumbnailFile) {
-        const thumbRes = await fetch(`https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${encodeURIComponent(targetId)}`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${accessToken}`,
-            'Content-Type': thumbnailFile.type
-          },
-          body: thumbnailFile
-        });
-        if (resStatusIs401(thumbRes)) return;
-        if (!thumbRes.ok) {
-          throw new Error(await extractApiErrorMessage(thumbRes, '제목/공개범위는 수정됐지만 썸네일 업로드 실패'));
-        }
-      }
-
-      localStorage.setItem(TARGET_ID_KEY, targetId);
-      showStatus(`🎉 방송(${targetId}) 제목·공개범위${thumbnailFile ? '·썸네일' : ''} 수정 완료! 다음 날 카메라파이 GO로 송출하세요.`, '#2e7d32');
-    } catch (err) {
-      const msg = err.message || '수정에 실패했습니다.';
-      alert('⚠️ ' + msg);
-      showStatus('❌ ' + msg, '#d32f2f');
-    } finally {
-      btn.innerText = '1. 제목/공개범위/썸네일 수정하기';
-      btn.disabled = false;
-    }
-  }
-
-  async function transitionToLive() {
-    const broadcastId = document.getElementById('broadcast-id').value.trim();
-    if (!broadcastId) { alert('먼저 대기/진행 방송 ID를 확인해 주세요.'); return; }
-
-    const btn = document.getElementById('go-live-btn');
-    btn.disabled = true;
-    btn.innerText = 'LIVE 전환 중...';
-
-    try {
-      const getRes = await fetch(`https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status&id=${encodeURIComponent(broadcastId)}`, {
-        headers: { 'Authorization': `Bearer ${accessToken}` }
-      });
-      if (resStatusIs401(getRes)) return;
-      const getData = await getRes.json();
-      const item = getData.items && getData.items[0];
-      if (!item || isEndedOrRevoked(item)) {
-        throw new Error('종료된 방송은 라이브로 전환할 수 없습니다.');
-      }
-
-      const res = await fetch(
-        `https://www.googleapis.com/youtube/v3/liveBroadcasts/transition?id=${encodeURIComponent(broadcastId)}&broadcastStatus=live&part=status`,
-        {
-          method: 'POST',
-          headers: { 'Authorization': `Bearer ${accessToken}` }
-        }
-      );
-      if (resStatusIs401(res)) return;
-      if (!res.ok) {
-        throw new Error(await extractApiErrorMessage(res, 'LIVE 전환 실패'));
-      }
-      showStatus('🔴 방송 시작(LIVE 전환) 완료!', '#d32f2f');
-    } catch (e) {
-      const msg = e.message || 'LIVE 전환에 실패했습니다.';
-      alert('❌ ' + msg);
-      showStatus('❌ ' + msg, '#d32f2f');
-    } finally {
-      btn.disabled = false;
-      btn.innerText = '2. 방송 시작하기 (LIVE 전환)';
-    }
+    showStatus('⚠️ 로그인 세션이 만료되었습니다. [구글 로그인] 버튼을 다시 눌러주세요.', '#d32f2f');
   }
 
   function showStatus(text, color) {
