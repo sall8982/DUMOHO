@@ -24,7 +24,7 @@
     input[type="file"] { margin-top: 6px; font-size: 14px; }
     button { width: 100%; background: #FF0000; color: white; border: none; padding: 14px; margin-top: 14px; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; }
     button:disabled { background: #ccc; }
-    .status-msg { margin-bottom: 14px; padding: 12px; border-radius: 8px; text-align: center; font-size: 14px; display: none; line-height: 1.5; background: #f8f9fa; border: 1px solid #e0e0e0; font-weight: 500; }
+    .status-msg { margin-bottom: 14px; padding: 12px 14px; border-radius: 8px; text-align: left; font-size: 14px; display: none; line-height: 1.5; background: #f8f9fa; border: 1px solid #e0e0e0; font-weight: 500; word-break: keep-all; }
     .btn-group { display: flex; gap: 8px; margin-bottom: 10px; }
     .btn-group button { margin-top: 0; padding: 10px; font-size: 14px; }
     .hint { font-size: 12px; color: #666; margin-top: 4px; }
@@ -222,9 +222,9 @@
         }
 
         if (lc === 'live') {
-          showStatus('🔴 현재 라이브 방송 중입니다. 제목 및 썸내일 변경후 파란색 버튼을 누르면 적용됨.', '#d32f2f');
+          showStatus('🔴 현재 라이브 방송 중입니다. 제목 및 썸네일 변경 후 파란색 버튼을 누르면 적용됨.', '#d32f2f');
         } else if (activeOrReady) {
-          showStatus('✅ 방송 정보을 불러왔습니다.  제목/썸네일/공개범위 수정후 빨간색 버튼을 누르면 적용됨.', '#2e7d32');
+          showStatus('✅ 방송 정보를 불러왔습니다. 제목/썸네일/공개범위 수정 후 빨간색 버튼을 누르면 적용됨.', '#2e7d32');
         } else {
           showStatus('ℹ️ 방송의 제목·설명을 불러왔습니다.\n오늘 제목과 썸네일 수정 후 빨간색 [방송정보 유튜브 스튜디오로 전송하기] 버튼을 눌러주세요!', '#1565c0');
         }
@@ -380,7 +380,7 @@
     } finally {
       createBtn.disabled = false;
       updateBtn.disabled = false;
-      updateBtn.innerText = '라이브 중 제목/썸네일 수정하기';
+      updateBtn.innerText = '라이브중 제목/썸네일 수정하기';
     }
   }
 
