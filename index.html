@@ -28,6 +28,7 @@
     .btn-group { display: flex; gap: 8px; margin-bottom: 10px; }
     .btn-group button { margin-top: 0; padding: 10px; font-size: 14px; }
     .hint { font-size: 12px; color: #666; margin-top: 4px; }
+    .desc-section { margin-top: 20px; padding-top: 14px; border-top: 1px dashed #ddd; }
   </style>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -36,7 +37,7 @@
 <div class="card">
   <h2>⚓ 두모호 유튜브 라이브 관리</h2>
 
-  <!-- 상태 안내창을 맨 위로 이동 -->
+  <!-- 상태 안내창 (맨 위) -->
   <div id="status-msg" class="status-msg"></div>
 
   <button id="auth-btn">구글 로그인 (유튜브 연동)</button>
@@ -59,9 +60,6 @@
     <label for="title">방송 제목 입력</label>
     <input type="text" id="title" placeholder="오늘의 방송 제목을 입력하세요">
 
-    <label for="description">방송 설명 (기존 방송에 적용된 설명)</label>
-    <textarea id="description" rows="3" placeholder="방송 설명 입력"></textarea>
-
     <label for="privacy">공개 범위 설정</label>
     <select id="privacy">
       <option value="public">공개 (전체 시청 가능)</option>
@@ -75,8 +73,14 @@
     <!-- 핵심 버튼 1: 매일 새로운 라이브 방송 방 생성 + 스트림 키 자동 연결 -->
     <button id="create-btn" style="background:#d32f2f; margin-top: 22px;">방송정보 유튜브 스튜디오로 전송하기</button>
 
-    <!-- 핵심 버튼 2: 이미 열린 방송 방의 제목/썸네일/공개범위만 수정 -->
+    <!-- 핵심 버튼 2: 이미 열린 방송 방의 제목/썸네일/공개범위/설명 수정 -->
     <button id="update-btn" style="background:#1976d2;">라이브중 제목/썸네일 수정하기</button>
+
+    <!-- 방송 설명 칸을 맨 아래로 이동 -->
+    <div class="desc-section">
+      <label for="description" style="margin-top: 0;">방송 설명 (기존 방송에 적용된 설명)</label>
+      <textarea id="description" rows="3" placeholder="방송 설명 입력"></textarea>
+    </div>
   </div>
 </div>
 
