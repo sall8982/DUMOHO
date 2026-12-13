@@ -188,11 +188,11 @@
     }
   }
 
-  // 가장 최근 방송(진행중/대기중/완료 포함) 정보를 불러와 입력창 채우기
+  // [라이브 전용] 일반 동영상은 제외하고 라이브 목록에서 가장 최신 방송(맨 위)만 불러오기
   async function loadCurrentBroadcast() {
-    showStatus('유튜브 방송 정보를 불러오는 중입니다...', '#333');
+    showStatus('유튜브 라이브 방송 정보를 불러오는 중입니다...', '#333');
     try {
-      const res = await fetch('https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status,contentDetails&broadcastStatus=all&maxResults=10', {
+      const res = await fetch('https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status,contentDetails&broadcastStatus=all&maxResults=50', {
         headers: { 'Authorization': `Bearer ${accessToken}` }
       });
 
@@ -205,12 +205,21 @@
       if (data.error) throw new Error(data.error.message);
 
       if (data.items && data.items.length > 0) {
-        const activeOrReady = data.items.find(item => {
+        // 라이브 방송 생성 시각(publishedAt) 기준 내림차순 정렬 (가장 최근 방송이 맨 위 [0]번)
+        const sortedList = [...data.items].sort((a, b) => {
+          const timeA = new Date(a.snippet?.publishedAt || a.snippet?.scheduledStartTime || 0).getTime();
+          const timeB = new Date(b.snippet?.publishedAt || b.snippet?.scheduledStartTime || 0).getTime();
+          return timeB - timeA;
+        });
+
+        // 1순위: 현재 라이브 중이거나 대기 중인 최신 방송
+        const activeOrReady = sortedList.find(item => {
           const lc = item.status?.lifeCycleStatus;
           return lc === 'live' || lc === 'testing' || lc === 'ready' || lc === 'created';
         });
 
-        const targetItem = activeOrReady || data.items[0];
+        // 2순위: 진행/대기 방이 없으면 라이브 탭 맨 위의 가장 최근 방송(다시보기)
+        const targetItem = activeOrReady || sortedList[0];
         const lc = targetItem.status?.lifeCycleStatus;
 
         document.getElementById('broadcast-id').value = targetItem.id;
@@ -230,12 +239,12 @@
         if (lc === 'live') {
           showStatus('🔴 현재 라이브 방송 중입니다. 제목 및 썸네일 변경 후 파란색 버튼을 누르면 적용됨.', '#d32f2f');
         } else if (activeOrReady) {
-          showStatus('✅ 방송 정보를 불러왔습니다. 제목/썸네일/공개범위 수정 후 빨간색 버튼을 누르면 적용됨.', '#2e7d32');
+          showStatus('✅ 대기 중인 방송 정보를 불러왔습니다. 제목/썸네일/공개범위 수정 후 빨간색 버튼을 누르면 적용됨.', '#2e7d32');
         } else {
-          showStatus('ℹ️ 방송의 제목·설명을 불러왔습니다.\n오늘 제목과 썸네일 수정 후 빨간색 [방송정보 유튜브 스튜디오로 전송하기] 버튼을 눌러주세요!', '#1565c0');
+          showStatus('ℹ️ 최근 라이브 방송의 제목·설명을 불러왔습니다.\n오늘 제목과 썸네일 수정 후 빨간색 [방송정보 유튜브 스튜디오로 전송하기] 버튼을 눌러주세요!', '#1565c0');
         }
       } else {
-        showStatus('⚠️ 이전 방송 기록이 없습니다. 제목과 썸네일 입력 후 빨간색 [방송정보 유튜브 스튜디오로 전송하기] 버튼을 눌러주세요.', '#e65100');
+        showStatus('⚠️ 이전 라이브 기록이 없습니다. 제목과 썸네일 입력 후 빨간색 [방송정보 유튜브 스튜디오로 전송하기] 버튼을 눌러주세요.', '#e65100');
       }
     } catch (e) {
       showStatus('불러오기 실패: ' + e.message, '#d32f2f');
