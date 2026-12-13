@@ -17,14 +17,14 @@
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 12px; background-color: #f4f6f8; margin: 0; box-sizing: border-box; }
     .card { background: white; padding: 20px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 100%; max-width: 480px; margin: auto; box-sizing: border-box; }
-    h2 { margin-top: 0; color: #111; font-size: 20px; text-align: center; }
+    h2 { margin-top: 0; margin-bottom: 14px; color: #111; font-size: 20px; text-align: center; }
     label { font-weight: bold; font-size: 14px; display: block; margin-top: 14px; color: #444; }
     input[type="text"], textarea, select { width: 100%; padding: 12px; margin-top: 6px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; background: #fff; }
     input[readonly] { background-color: #f1f3f5; color: #666; }
     input[type="file"] { margin-top: 6px; font-size: 14px; }
     button { width: 100%; background: #FF0000; color: white; border: none; padding: 14px; margin-top: 14px; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; }
     button:disabled { background: #ccc; }
-    .status-msg { margin-top: 15px; padding: 12px; border-radius: 8px; text-align: center; font-size: 14px; display: none; line-height: 1.5; background: #f8f9fa; border: 1px solid #e0e0e0; }
+    .status-msg { margin-bottom: 14px; padding: 12px; border-radius: 8px; text-align: center; font-size: 14px; display: none; line-height: 1.5; background: #f8f9fa; border: 1px solid #e0e0e0; font-weight: 500; }
     .btn-group { display: flex; gap: 8px; margin-bottom: 10px; }
     .btn-group button { margin-top: 0; padding: 10px; font-size: 14px; }
     .hint { font-size: 12px; color: #666; margin-top: 4px; }
@@ -35,6 +35,9 @@
 
 <div class="card">
   <h2>⚓ 두모호 유튜브 라이브 관리</h2>
+
+  <!-- 상태 안내창을 맨 위로 이동 -->
+  <div id="status-msg" class="status-msg"></div>
 
   <button id="auth-btn">구글 로그인 (유튜브 연동)</button>
 
@@ -75,8 +78,6 @@
     <!-- 핵심 버튼 2: 이미 열린 방송 방의 제목/썸네일/공개범위만 수정 -->
     <button id="update-btn" style="background:#1976d2;">라이브 중 제목/썸네일 수정하기</button>
   </div>
-
-  <div id="status-msg" class="status-msg"></div>
 </div>
 
 <script>
