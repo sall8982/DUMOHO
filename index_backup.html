@@ -86,6 +86,8 @@
 
   let tokenClient;
   let accessToken = null;
+  let isCreating = false;
+  let isUpdating = false;
 
   window.onload = function () {
     if (typeof google === 'undefined' || !google.accounts) {
@@ -238,6 +240,8 @@
 
   // [핵심 기능] 오늘 날짜로 새 방송 방 생성(insert) + 기존 고정 스트림 키 연결(bind) + 썸네일 업로드
   async function createAndBindBroadcast() {
+    if (isCreating) return;
+
     const title = document.getElementById('title').value.trim();
     const description = document.getElementById('description').value;
     const privacy = document.getElementById('privacy').value;
@@ -252,6 +256,7 @@
       return;
     }
 
+    isCreating = true;
     const createBtn = document.getElementById('create-btn');
     const updateBtn = document.getElementById('update-btn');
     createBtn.disabled = true;
@@ -315,6 +320,7 @@
       alert('오류 발생: ' + err.message);
       showStatus('❌ 실패: ' + err.message, '#d32f2f');
     } finally {
+      isCreating = false;
       createBtn.disabled = false;
       updateBtn.disabled = false;
       createBtn.innerText = '방송정보 유튜브 스튜디오로 전송하기';
@@ -323,6 +329,8 @@
 
   // 기존 방송 ID의 제목/설명/공개범위/썸네일만 수정
   async function updateLiveBroadcast() {
+    if (isUpdating) return;
+
     const broadcastId = document.getElementById('broadcast-id').value.trim();
     const title = document.getElementById('title').value;
     const description = document.getElementById('description').value;
@@ -332,6 +340,7 @@
     if (!broadcastId) { alert('수정할 방송 ID가 없습니다!'); return; }
     if (!title) { alert('방송 제목을 입력해주세요!'); return; }
 
+    isUpdating = true;
     const createBtn = document.getElementById('create-btn');
     const updateBtn = document.getElementById('update-btn');
     createBtn.disabled = true;
@@ -378,6 +387,7 @@
       alert('오류 발생: ' + err.message);
       showStatus('❌ 수정 실패: ' + err.message, '#d32f2f');
     } finally {
+      isUpdating = false;
       createBtn.disabled = false;
       updateBtn.disabled = false;
       updateBtn.innerText = '라이브중 제목/썸네일 수정하기';
